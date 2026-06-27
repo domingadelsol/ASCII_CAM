@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASCII CAM</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --border: rgba(255,255,255,0.08);
+      --text: #e0e0e0;
+      --text-muted: #666;
+      --accent: #39ff14;
+      --radius: 10px;
+      --font-mono: 'Courier New', Courier, monospace;
+      --font-sans: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    header h1 {
+      font-family: var(--font-mono);
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--accent);
+      text-shadow: 0 0 20px rgba(57,255,20,0.4);
+    }
+
+    header p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    button#start-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 1rem;
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: background 0.15s, box-shadow 0.15s;
+      white-space: nowrap;
+    }
+    button#start-btn:hover {
+      background: rgba(57,255,20,0.08);
+      box-shadow: 0 0 12px rgba(57,255,20,0.25);
+    }
+    button#start-btn.active {
+      background: rgba(57,255,20,0.12);
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .ctrl-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 90px;
+      height: 3px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px; height: 14px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 6px rgba(57,255,20,0.5);
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 14px; height: 14px;
+      background: var(--accent);
+      border: none;
+      border-radius: 50%;
+    }
+    #res-val {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      color: var(--accent);
+      min-width: 28px;
+    }
+
+    .color-btns {
+      display: flex;
+      gap: 6px;
+    }
+    .color-btn {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.1s;
+    }
+    .color-btn:hover { transform: scale(1.15); }
+    .color-btn.active {
+      border-color: #fff;
+      transform: scale(1.1);
+    }
+
+    .spacer { flex: 1; }
+    #fps-badge {
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    #ascii-wrap {
+      width: 100%;
+      max-width: 900px;
+      background: #050505;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    #ascii-output {
+      font-family: var(--font-mono);
+      font-size: 5.8px;
+      line-height: 1.12;
+      letter-spacing: 0.6px;
+      white-space: pre;
+      color: var(--accent);
+      padding: 10px 12px;
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s;
+    }
+
+    #placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 3rem;
+      opacity: 0.35;
+    }
+    #placeholder svg { width: 40px; height: 40px; stroke: var(--accent); }
+    #placeholder p {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+    }
+
+    footer {
+      margin-top: 1.5rem;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    video, canvas { display: none; }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.1rem; }
+      .ctrl-label { display: none; }
+      input[type=range] { width: 70px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>ASCII_CAM</h1>
+  <p>tu cámara · en caracteres</p>
+</header>
+
+<div class="controls">
+  <button id="start-btn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    Activar cámara
+  </button>
+
+  <div class="ctrl-group">
+    <span class="ctrl-label">Resolución</span>
+    <input type="range" id="res-slider" min="50" max="170" value="110" step="10">
+    <span id="res-val">110</span>
+  </div>
+
+  <div class="ctrl-group">
+    <span class="ctrl-label">Color</span>
+    <div class="color-btns">
+      <button class="color-btn active" data-color="#39ff14" style="background:#39ff14" title="Verde neón"></button>
+      <button class="color-btn" data-color="#00d4ff" style="background:#00d4ff" title="Cian"></button>
+      <button class="color-btn" data-color="#ff6b35" style="background:#ff6b35" title="Naranja"></button>
+      <button class="color-btn" data-color="#f0f0f0" style="background:#f0f0f0" title="Blanco"></button>
+      <button class="color-btn" data-color="#ff2d78" style="background:#ff2d78" title="Rosa"></button>
+      <button class="color-btn" data-color="#ffe600" style="background:#ffe600" title="Amarillo"></button>
+    </div>
+  </div>
+
+  <div class="ctrl-group">
+    <span class="ctrl-label">Charset</span>
+    <select id="charset-sel" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px 6px;font-size:0.78rem;font-family:var(--font-mono);cursor:pointer;">
+      <option value="detailed">Detallado</option>
+      <option value="simple">Simple</option>
+      <option value="blocks">Bloques</option>
+      <option value="binary">0/1</option>
+    </select>
+  </div>
+
+  <div class="spacer"></div>
+  <span id="fps-badge"></span>
+</div>
+
+<div id="ascii-wrap">
+  <div id="ascii-output">
+    <div id="placeholder">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+      <p>Pulsa "Activar cámara" para comenzar</p>
+    </div>
+  </div>
+</div>
+
+<footer>ascii_cam · hecho con claude · acceso de cámara solo en tu dispositivo</footer>
+
+<video id="video" autoplay playsinline muted></video>
+<canvas id="canvas"></canvas>
+
+<script>
+  const CHARSETS = {
+    detailed: ' .\'`^",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$',
+    simple:   ' .:-=+*#%@',
+    blocks:   ' ░▒▓█',
+    binary:   ' 01'
+  };
+
+  const btn       = document.getElementById('start-btn');
+  const video     = document.getElementById('video');
+  const canvas    = document.getElementById('canvas');
+  const output    = document.getElementById('ascii-output');
+  const resSlider = document.getElementById('res-slider');
+  const resVal    = document.getElementById('res-val');
+  const fpsBadge  = document.getElementById('fps-badge');
+  const charSel   = document.getElementById('charset-sel');
+  const ctx       = canvas.getContext('2d', { willReadFrequently: true });
+
+  let running      = false;
+  let animId       = null;
+  let currentColor = '#39ff14';
+  let cols         = 110;
+  let chars        = CHARSETS.detailed;
+  let lastTime     = 0;
+  let frameCount   = 0;
+
+  resSlider.addEventListener('input', () => {
+    cols = parseInt(resSlider.value);
+    resVal.textContent = cols;
+  });
+
+  charSel.addEventListener('change', () => {
+    chars = CHARSETS[charSel.value];
+  });
+
+  document.querySelectorAll('.color-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.color-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      currentColor = b.dataset.color;
+      output.style.color = currentColor;
+    });
+  });
+
+  btn.addEventListener('click', async () => {
+    if (!running) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        running = true;
+        btn.innerHTML = `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
+          </svg>
+          Detener`;
+        btn.classList.add('active');
+        document.getElementById('placeholder')?.remove();
+        output.style.color = currentColor;
+        render();
+      } catch(e) {
+        output.innerHTML = '<div style="font-family:monospace;font-size:12px;color:#ff6b35;text-align:center;padding:2rem;">No se pudo acceder a la cámara.<br>Comprueba los permisos del navegador.</div>';
+      }
+    } else {
+      stopCamera();
+    }
+  });
+
+  function stopCamera() {
+    running = false;
+    cancelAnimationFrame(animId);
+    video.srcObject?.getTracks().forEach(t => t.stop());
+    video.srcObject = null;
+    btn.innerHTML = `
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Activar cámara`;
+    btn.classList.remove('active');
+    fpsBadge.textContent = '';
+    output.innerHTML = `<div id="placeholder" style="display:flex;flex-direction:column;align-items:center;gap:.5rem;padding:3rem;opacity:.35;">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="${currentColor}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+      <p style="font-family:monospace;font-size:.75rem;letter-spacing:.1em;color:${currentColor};">Pulsa "Activar cámara" para comenzar</p>
+    </div>`;
+  }
+
+  function render(ts = 0) {
+    if (!running) return;
+    animId = requestAnimationFrame(render);
+
+    frameCount++;
+    const elapsed = ts - lastTime;
+    if (elapsed >= 1000) {
+      fpsBadge.textContent = Math.round(frameCount * 1000 / elapsed) + ' fps';
+      frameCount = 0;
+      lastTime = ts;
+    }
+
+    if (!video.videoWidth) return;
+
+    const aspect = video.videoHeight / video.videoWidth;
+    const rows   = Math.max(1, Math.floor(cols * aspect * 0.47));
+    canvas.width  = cols;
+    canvas.height = rows;
+
+    ctx.save();
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, -cols, 0, cols, rows);
+    ctx.restore();
+
+    const data = ctx.getImageData(0, 0, cols, rows).data;
+    const cLen  = chars.length - 1;
+    let ascii   = '';
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const i = (y * cols + x) * 4;
+        const brightness = (data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114) / 255;
+        ascii += chars[Math.floor(brightness * cLen)];
+      }
+      ascii += '\n';
+    }
+    output.textContent = ascii;
+  }
+</script>
+</body>
+</html>
